@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#161718"/>
+  <title>Трекер водителя</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #161718; min-height: 100vh; font-family: Arial, sans-serif; color: #dde1e7; }
+    .wrap { max-width: 420px; margin: 0 auto; padding: 1rem 1rem 3rem; }
+
+    /* LOGIN */
+    .login-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; }
+    .login-title { font-size: 24px; font-weight: 700; color: #dde1e7; margin-bottom: 0.5rem; text-align: center; }
+    .login-sub { font-size: 14px; color: #7a8490; margin-bottom: 2rem; text-align: center; }
+    .login-input { width: 100%; max-width: 300px; padding: 12px 16px; background: #1e2022; border: 1px solid #2e3135; color: #dde1e7; font-size: 16px; font-family: Arial, sans-serif; border-radius: 8px; margin-bottom: 12px; outline: none; }
+    .login-input:focus { border-color: #7eb8d4; }
+    .login-btn { width: 100%; max-width: 300px; padding: 12px; background: #7eb8d4; border: none; color: #161718; font-size: 15px; font-weight: 700; cursor: pointer; border-radius: 8px; font-family: Arial, sans-serif; }
+    .login-btn:hover { background: #9ecce0; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 0; margin-bottom: 1rem; border: 1px solid #2e3135; border-radius: 8px; overflow: hidden; }
+    .tab { flex: 1; padding: 10px; background: #1e2022; border: none; color: #7a8490; font-size: 13px; cursor: pointer; font-family: Arial, sans-serif; transition: all 0.15s; }
+    .tab.active { background: #2e3135; color: #dde1e7; font-weight: 700; }
+
+    /* HEADER */
+    .header { text-align: center; padding: 1rem 0 0.5rem; }
+    .header-title { font-size: 20px; font-weight: 700; color: #dde1e7; }
+    .header-user { font-size: 13px; color: #7a8490; margin-top: 4px; }
+    .streak-bar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; }
+    .streak-num { font-size: 28px; font-weight: 700; color: #7eb8d4; }
+    .streak-label { font-size: 11px; color: #7a8490; line-height: 1.3; }
+
+    /* DATE NAV */
+    .date-nav { display: flex; align-items: center; justify-content: space-between; background: #1e2022; border: 1px solid #2e3135; padding: 10px 12px; margin-top: 1rem; border-radius: 8px; }
+    .nav-btn { background: transparent; border: 1px solid #2e3135; color: #7a8490; width: 36px; height: 36px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-family: Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .nav-btn:hover { border-color: #7eb8d4; color: #7eb8d4; }
+    .nav-btn:disabled { opacity: 0.2; cursor: default; }
+    .date-center { text-align: center; }
+    .date-main { font-size: 15px; font-weight: 700; }
+    .date-sub { font-size: 11px; color: #7a8490; margin-top: 2px; }
+    .today-badge { font-size: 10px; background: #7eb8d4; color: #161718; padding: 1px 7px; margin-left: 6px; border-radius: 3px; }
+    .past-badge { font-size: 10px; background: #2e3135; color: #7a8490; padding: 1px 7px; margin-left: 6px; border-radius: 3px; }
+
+    /* SECTIONS */
+    .section { margin-top: 1rem; background: #1e2022; border: 1px solid #2e3135; padding: 1rem; border-radius: 8px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+    .section-title-row { display: flex; align-items: center; gap: 8px; }
+    .section-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .icon-water { background: rgba(100,180,200,0.15); border: 1px solid #64b4c8; }
+    .icon-food { background: rgba(180,140,100,0.15); border: 1px solid #b48c64; }
+    .icon-sport { background: rgba(120,160,100,0.15); border: 1px solid #78a064; }
+    .section-name { font-size: 15px; font-weight: 700; }
+    .section-progress-text { font-size: 12px; color: #7a8490; }
+    .progress-bar-wrap { background: #161718; height: 5px; margin-bottom: 0.8rem; border-radius: 3px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; transition: width 0.4s ease; border-radius: 3px; }
+    .fill-water { background: #64b4c8; }
+    .fill-food { background: #b48c64; }
+    .fill-sport { background: #78a064; }
+
+    .glass-label { font-size: 11px; color: #7a8490; margin-bottom: 6px; }
+    .water-glasses { display: flex; gap: 5px; flex-wrap: wrap; }
+    .glass { width: 34px; height: 42px; border: 1px solid #2e3135; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all 0.2s; background: #161718; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
+    .glass.filled { border-color: #64b4c8; background: rgba(100,180,200,0.12); }
+    .readonly .glass { cursor: default; }
+
+    .food-items { display: flex; gap: 8px; }
+    .food-btn { flex: 1; padding: 10px 4px; background: #161718; border: 1px solid #2e3135; color: #7a8490; font-size: 12px; cursor: pointer; text-align: center; font-family: Arial, sans-serif; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+    .food-btn .food-icon { font-size: 18px; display: block; margin-bottom: 4px; }
+    .food-btn.done { border-color: #b48c64; color: #b48c64; background: rgba(180,140,100,0.1); }
+    .food-btn:disabled { cursor: default; opacity: 0.7; }
+
+    .sport-type-label { font-size: 11px; color: #7a8490; margin-bottom: 6px; }
+    .sport-types { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 0.8rem; }
+    .sport-type-btn { padding: 10px 4px; background: #161718; border: 1px solid #2e3135; color: #7a8490; font-size: 11px; cursor: pointer; text-align: center; font-family: Arial, sans-serif; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+    .sport-type-btn .st-icon { font-size: 18px; display: block; margin-bottom: 4px; }
+    .sport-type-btn.selected { border-color: #78a064; color: #78a064; background: rgba(120,160,100,0.1); }
+    .sport-type-btn:disabled { cursor: default; opacity: 0.7; }
+
+    .workout-label { font-size: 11px; color: #7a8490; margin-bottom: 6px; }
+    .workout-types { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .workout-btn { padding: 8px; background: #161718; border: 1px solid #2e3135; color: #7a8490; font-size: 12px; cursor: pointer; text-align: left; font-family: Arial, sans-serif; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+    .workout-btn.done { border-color: #78a064; color: #78a064; background: rgba(120,160,100,0.08); }
+    .workout-btn:disabled { cursor: default; opacity: 0.7; }
+
+    /* FRIENDS TAB */
+    .friends-list { display: flex; flex-direction: column; gap: 10px; margin-top: 1rem; }
+    .friend-card { background: #1e2022; border: 1px solid #2e3135; padding: 1rem; border-radius: 8px; cursor: pointer; transition: border-color 0.15s; }
+    .friend-card:hover { border-color: #7eb8d4; }
+    .friend-card.viewing { border-color: #7eb8d4; background: rgba(126,184,212,0.05); }
+    .friend-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .friend-name { font-size: 15px; font-weight: 700; }
+    .friend-streak { font-size: 13px; color: #7eb8d4; }
+    .friend-bars { display: flex; gap: 3px; }
+    .friend-bar-day { width: 22px; height: 22px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 9px; border: 1px solid #2e3135; }
+    .friend-bar-day.c { background: rgba(120,160,100,0.2); border-color: #78a064; color: #78a064; }
+    .friend-bar-day.p { background: rgba(180,140,100,0.1); border-color: #b48c64; color: #b48c64; }
+    .friend-stats { display: flex; gap: 8px; margin-top: 8px; }
+    .f-stat { text-align: center; background: #161718; padding: 6px 10px; border-radius: 6px; flex: 1; }
+    .f-stat-val { font-size: 16px; font-weight: 700; }
+    .f-stat-label { font-size: 9px; color: #7a8490; }
+    .viewing-label { text-align: center; font-size: 12px; color: #7eb8d4; margin-top: 0.5rem; }
+
+    /* HISTORY */
+    .section-history { margin-top: 1rem; background: #1e2022; border: 1px solid #2e3135; padding: 1rem; border-radius: 8px; }
+    .history-title { font-size: 11px; color: #7a8490; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.8rem; }
+    .history-week { display: flex; gap: 4px; }
+    .hist-day { flex: 1; text-align: center; cursor: pointer; }
+    .hist-day-label { font-size: 10px; color: #5a6470; margin-bottom: 4px; }
+    .hist-day-dot { width: 100%; aspect-ratio: 1; border: 1px solid #2e3135; display: flex; align-items: center; justify-content: center; font-size: 10px; border-radius: 4px; }
+    .hist-day.complete .hist-day-dot { background: rgba(120,160,100,0.2); border-color: #78a064; color: #78a064; }
+    .hist-day.partial .hist-day-dot { background: rgba(180,140,100,0.1); border-color: #b48c64; color: #b48c64; }
+    .hist-day.empty .hist-day-dot { background: #161718; color: #444; }
+    .hist-day.current .hist-day-dot { border-color: #7eb8d4; border-width: 2px; }
+
+    .summary { margin-top: 1rem; background: #1e2022; border: 1px solid #2e3135; padding: 1rem; border-radius: 8px; }
+    .summary-title { font-size: 11px; color: #7a8490; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.8rem; text-align: center; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .sum-card { background: #161718; padding: 10px 6px; text-align: center; border-radius: 6px; }
+    .sum-val { font-size: 20px; font-weight: 700; }
+    .sum-label { font-size: 10px; color: #7a8490; margin-top: 2px; }
+    .val-water { color: #64b4c8; }
+    .val-food { color: #b48c64; }
+    .val-sport { color: #78a064; }
+
+    .reset-btn { display: block; width: 100%; margin-top: 1rem; padding: 10px; background: transparent; border: 1px solid #2e3135; color: #5a6470; font-size: 12px; cursor: pointer; font-family: Arial, sans-serif; border-radius: 6px; }
+    .reset-btn:hover { border-color: #7eb8d4; color: #7eb8d4; }
+    .readonly-hint { text-align: center; font-size: 11px; color: #5a6470; margin-top: 0.5rem; }
+
+    /* WIN */
+    .win-overlay { position: fixed; inset: 0; background: rgba(22,23,24,0.94); z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.5s; padding: 2rem; }
+    .win-overlay.show { opacity: 1; pointer-events: all; }
+    .win-icon { font-size: 60px; margin-bottom: 1rem; animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275); }
+    @keyframes popIn { from{transform:scale(0)} to{transform:scale(1)} }
+    .win-title { font-size: 22px; font-weight: 700; color: #dde1e7; text-align: center; margin-bottom: 0.5rem; }
+    .win-streak { font-size: 48px; font-weight: 700; color: #7eb8d4; }
+    .win-streak-label { font-size: 13px; color: #7a8490; margin-bottom: 1.5rem; }
+    .win-quote { font-size: 14px; color: #9bbfd4; line-height: 1.6; font-style: italic; max-width: 300px; border-left: 3px solid #7eb8d4; padding-left: 1rem; margin-bottom: 0.5rem; }
+    .win-quote-author { font-size: 11px; color: #7a8490; padding-left: 1rem; margin-bottom: 2rem; }
+    .win-close { padding: 12px 40px; background: #7eb8d4; border: none; color: #161718; font-size: 15px; font-weight: 700; cursor: pointer; border-radius: 8px; font-family: Arial, sans-serif; }
+
+    .confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 290; overflow: hidden; }
+    .conf { position: absolute; width: 8px; height: 8px; border-radius: 2px; animation: fall linear forwards; }
+    @keyframes fall { from{transform:translateY(-20px) rotate(0deg);opacity:1} to{transform:translateY(110vh) rotate(720deg);opacity:0} }
+
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #7eb8d4; color: #161718; padding: 10px 24px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity 0.3s; z-index: 200; pointer-events: none; white-space: nowrap; border-radius: 6px; }
+    .toast.show { opacity: 1; }
+    .sync-indicator { font-size: 11px; color: #5a6470; text-align: center; margin-top: 6px; }
+  </style>
+</head>
+<body>
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<!-- LOGIN -->
+<div id="login-screen" class="login-screen">
+  <div style="font-size:48px;margin-bottom:1rem;">&#128170;</div>
+  <div class="login-title">Трекер водителя</div>
+  <div class="login-sub">Введи своё имя чтобы начать.<br>Друзья увидят твой прогресс.</div>
+  <input class="login-input" id="login-name" placeholder="Твоё имя (например: Серёга)" maxlength="20"/>
+  <button class="login-btn" onclick="doLogin()">Войти &#128170;</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;">
+  <div class="wrap">
+    <div class="header">
+      <div class="header-title">Трекер водителя</div>
+      <div class="header-user" id="header-user"></div>
+      <div class="streak-bar">
+        <div style="font-size:22px;">&#128293;</div>
+        <div class="streak-num" id="streak-num">0</div>
+        <div class="streak-label">дней<br>подряд</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('my')">&#128100; Мой трекер</button>
+      <button class="tab" onclick="switchTab('friends')">&#128101; Друзья</button>
+    </div>
+
+    <!-- MY TAB -->
+    <div id="tab-my">
+      <div id="viewing-label" class="viewing-label" style="display:none;"></div>
+
+      <div class="date-nav">
+        <button class="nav-btn" id="prev-btn" onclick="changeDay(-1)">&#8592;</button>
+        <div class="date-center">
+          <div class="date-main" id="date-main"></div>
+          <div class="date-sub" id="date-sub"></div>
+        </div>
+        <button class="nav-btn" id="next-btn" onclick="changeDay(1)">&#8594;</button>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title-row">
+            <div class="section-icon icon-water">&#128167;</div>
+            <div class="section-name">Вода</div>
+          </div>
+          <div class="section-progress-text" id="water-text">0 / 3 л</div>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill fill-water" id="water-bar" style="width:0%"></div></div>
+        <div class="glass-label">Нажми когда выпил — 250мл каждый</div>
+        <div class="water-glasses" id="glasses"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title-row">
+            <div class="section-icon icon-food">&#127860;</div>
+            <div class="section-name">Питание</div>
+          </div>
+          <div class="section-progress-text" id="food-text">0 / 3</div>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill fill-food" id="food-bar" style="width:0%"></div></div>
+        <div class="food-items">
+          <button class="food-btn" id="meal-0" onclick="toggleMeal(0)"><span class="food-icon">&#9728;</span>Завтрак</button>
+          <button class="food-btn" id="meal-1" onclick="toggleMeal(1)"><span class="food-icon">&#9749;</span>Обед</button>
+          <button class="food-btn" id="meal-2" onclick="toggleMeal(2)"><span class="food-icon">&#127761;</span>Ужин</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title-row">
+            <div class="section-icon icon-sport">&#128170;</div>
+            <div class="section-name">Тренировка</div>
+          </div>
+          <div class="section-progress-text" id="sport-text">Не отмечено</div>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill fill-sport" id="sport-bar" style="width:0%"></div></div>
+        <div class="sport-type-label">Тип:</div>
+        <div class="sport-types">
+          <button class="sport-type-btn" id="st-warmup" onclick="selectSportType('warmup')"><span class="st-icon">&#129336;</span>Разминка</button>
+          <button class="sport-type-btn" id="st-cardio" onclick="selectSportType('cardio')"><span class="st-icon">&#127939;</span>Кардио</button>
+          <button class="sport-type-btn" id="st-strength" onclick="selectSportType('strength')"><span class="st-icon">&#127947;</span>Силовая</button>
+        </div>
+        <div class="workout-label">Что сделал:</div>
+        <div class="workout-types">
+          <button class="workout-btn" id="w-0" onclick="toggleWorkout(0)">&#129336; Растяжка</button>
+          <button class="workout-btn" id="w-1" onclick="toggleWorkout(1)">&#128694; Прогулка</button>
+          <button class="workout-btn" id="w-2" onclick="toggleWorkout(2)">&#127939; Бег</button>
+          <button class="workout-btn" id="w-3" onclick="toggleWorkout(3)">&#127947; Жим</button>
+          <button class="workout-btn" id="w-4" onclick="toggleWorkout(4)">&#129332; Приседания</button>
+          <button class="workout-btn" id="w-5" onclick="toggleWorkout(5)">&#128170; Отжимания</button>
+        </div>
+      </div>
+
+      <div class="section-history">
+        <div class="history-title">&#128197; Последние 7 дней</div>
+        <div class="history-week" id="history-week"></div>
+      </div>
+
+      <div class="summary">
+        <div class="summary-title">Итог дня</div>
+        <div class="summary-grid">
+          <div class="sum-card"><div class="sum-val val-water" id="sum-water">0л</div><div class="sum-label">Вода</div></div>
+          <div class="sum-card"><div class="sum-val val-food" id="sum-food">0/3</div><div class="sum-label">Еда</div></div>
+          <div class="sum-card"><div class="sum-val val-sport" id="sum-sport">—</div><div class="sum-label">Спорт</div></div>
+        </div>
+      </div>
+
+      <div id="readonly-hint" class="readonly-hint" style="display:none;">— прошлый день, только просмотр —</div>
+      <div class="sync-indicator" id="sync-indicator"></div>
+      <button class="reset-btn" id="reset-btn" onclick="resetDay()">Сбросить день</button>
+    </div>
+
+    <!-- FRIENDS TAB -->
+    <div id="tab-friends" style="display:none;">
+      <div class="friends-list" id="friends-list">
+        <div style="text-align:center;color:#7a8490;padding:2rem;">Загружаю друзей...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WIN OVERLAY -->
+<div class="win-overlay" id="win-overlay">
+  <div class="win-icon">&#127942;</div>
+  <div class="win-title" id="win-title">День закрыт!</div>
+  <div class="win-streak" id="win-streak-num">0</div>
+  <div class="win-streak-label">дней подряд</div>
+  <div class="win-quote" id="win-quote"></div>
+  <div class="win-quote-author" id="win-quote-author"></div>
+  <button class="win-close" onclick="closeWin()">Продолжаю &#128170;</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TOTAL_GLASSES = 12;
+const GLASS_ML = 250;
+const SPORT_NAMES = {warmup:'Разминка', cardio:'Кардио', strength:'Силовая'};
+const WORKOUT_LABELS = ['Растяжка','Прогулка','Бег','Жим','Приседания','Отжимания'];
+const SHORT_DAYS = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const QUOTES = [
+  {text:'Ты не тот кто пытается — ты тот кто делает. Каждый день ты выбираешь кем быть.',author:'— Джеймс Клир'},
+  {text:'Не мотивация заставляет тебя действовать. Действие создаёт мотивацию.',author:'— Марк Мэнсон'},
+  {text:'Стань на 1% лучше каждый день. За год ты будешь в 37 раз сильнее.',author:'— принцип marginal gains'},
+  {text:'Дисциплина — это выбор между тем чего ты хочешь сейчас и тем чего ты хочешь больше всего.',author:'— Авраам Линкольн'},
+  {text:'Серия побед строится по одному дню. Сегодняшний ты — инвестиция в завтрашнего.',author:'— психология привычек'},
+  {text:'Настоящая сила в том чтобы выполнить план в дождь, усталость и плохое настроение.',author:'— принцип постоянства'},
+];
+
+let userId = null;
+let userName = null;
+let viewOffset = 0;
+let viewingFriend = null;
+let localData = {};
+let completedToday = false;
+let activeTab = 'my';
+
+function doLogin() {
+  const name = document.getElementById('login-name').value.trim();
+  if(!name) { showToast('Введи имя!'); return; }
+  userId = 'user_' + name.toLowerCase().replace(/\s+/g,'_') + '_' + name.charCodeAt(0);
+  userName = name;
+  localStorage.setItem('trk_userId', userId);
+  localStorage.setItem('trk_userName', userName);
+  startApp();
+}
+
+function startApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('header-user').textContent = 'Привет, ' + userName + '!';
+  loadFromServer();
+  renderDateNav();
+  renderAll();
+  setInterval(syncToServer, 30000);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='my')||(i===1&&tab==='friends')));
+  document.getElementById('tab-my').style.display = tab==='my' ? '' : 'none';
+  document.getElementById('tab-friends').style.display = tab==='friends' ? '' : 'none';
+  if(tab==='friends') loadFriends();
+}
+
+function dateKey(offset) {
+  const d = new Date(); d.setDate(d.getDate()+offset);
+  return d.toDateString();
+}
+
+function loadState(offset, fromDays) {
+  const days = fromDays || localData;
+  const raw = days[dateKey(offset)];
+  return raw || {glasses:0, meals:[false,false,false], sportType:'', workouts:[]};
+}
+
+function saveStateLocal(s, offset) {
+  localData[dateKey(offset)] = s;
+  syncToServer();
+}
+
+async function loadFromServer() {
+  try {
+    const res = await fetch('/api/user/' + userId);
+    const data = await res.json();
+    localData = data.days || {};
+    renderAll();
+    updateStreak();
+  } catch(e) { console.log('offline mode'); }
+}
+
+async function syncToServer() {
+  try {
+    const todayData = localData[dateKey(0)];
+    if(!todayData) return;
+    await fetch('/api/save', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({userId, userName, date: dateKey(0), data: todayData})
+    });
+    document.getElementById('sync-indicator').textContent = 'Синхронизировано ✓';
+    setTimeout(() => document.getElementById('sync-indicator').textContent = '', 2000);
+  } catch(e) {}
+}
+
+async function loadFriends() {
+  try {
+    const res = await fetch('/api/users');
+    const users = await res.json();
+    renderFriends(users);
+  } catch(e) {
+    document.getElementById('friends-list').innerHTML = '<div style="text-align:center;color:#7a8490;padding:2rem;">Нет подключения к серверу</div>';
+  }
+}
+
+function renderFriends(users) {
+  const list = document.getElementById('friends-list');
+  if(!users.length) { list.innerHTML = '<div style="text-align:center;color:#7a8490;padding:2rem;">Пока никого нет — поделись ссылкой с друзьями!</div>'; return; }
+  list.innerHTML = '';
+  users.sort((a,b) => b.streak - a.streak);
+  users.forEach(u => {
+    const isMe = u.id === userId;
+    const card = document.createElement('div');
+    card.className = 'friend-card' + (isMe ? '' : '');
+    const days = u.days || {};
+    let barsHtml = '';
+    for(let i=-6;i<=0;i++){
+      const d = new Date(); d.setDate(d.getDate()+i);
+      const day = days[d.toDateString()];
+      const sc = day ? [day.glasses>=12, day.meals&&day.meals.every(Boolean), day.sportType||(day.workouts&&day.workouts.length>0)].filter(Boolean).length : 0;
+      barsHtml += `<div class="friend-bar-day ${sc===3?'c':sc>0?'p':''}">${sc===3?'✓':sc||''}</div>`;
+    }
+    const today = days[new Date().toDateString()];
+    const todayWater = today ? (today.glasses*250/1000).toFixed(1) : '0';
+    const todayFood = today ? today.meals.filter(Boolean).length : 0;
+    const todaySport = today ? (today.sportType ? SPORT_NAMES[today.sportType] : (today.workouts&&today.workouts.length?today.workouts.length+'упр':'—')) : '—';
+    card.innerHTML = `
+      <div class="friend-header">
+        <div class="friend-name">${isMe ? '👤 '+u.name+' (ты)' : '&#128100; '+u.name}</div>
+        <div class="friend-streak">&#128293; ${u.streak} дн.</div>
+      </div>
+      <div class="friend-bars">${barsHtml}</div>
+      <div class="friend-stats">
+        <div class="f-stat"><div class="f-stat-val" style="color:#64b4c8">${todayWater}л</div><div class="f-stat-label">Вода сегодня</div></div>
+        <div class="f-stat"><div class="f-stat-val" style="color:#b48c64">${todayFood}/3</div><div class="f-stat-label">Еда</div></div>
+        <div class="f-stat"><div class="f-stat-val" style="color:#78a064;font-size:13px">${todaySport}</div><div class="f-stat-label">Спорт</div></div>
+      </div>
+      ${!isMe ? '<div style="font-size:11px;color:#7eb8d4;margin-top:8px;text-align:center;">Нажми чтобы посмотреть детали →</div>' : ''}
+    `;
+    if(!isMe) {
+      card.onclick = () => viewFriend(u);
+    }
+    list.appendChild(card);
+  });
+}
+
+function viewFriend(u) {
+  viewingFriend = u;
+  switchTab('my');
+  viewOffset = 0;
+  document.getElementById('viewing-label').style.display = 'block';
+  document.getElementById('viewing-label').textContent = '&#128100; Смотришь прогресс: ' + u.name;
+  renderDateNav();
+  renderAllFromDays(u.days || {});
+}
+
+function isToday() { return viewOffset === 0; }
+function isViewingFriend() { return viewingFriend !== null; }
+
+function renderDateNav() {
+  const d = new Date(); d.setDate(d.getDate()+viewOffset);
+  document.getElementById('date-main').innerHTML = d.toLocaleDateString('ru-RU',{weekday:'long'}) + (isToday() && !isViewingFriend() ? '<span class="today-badge">сегодня</span>' : '<span class="past-badge">прошлое</span>');
+  document.getElementById('date-sub').textContent = d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('next-btn').disabled = viewOffset >= 0;
+  document.getElementById('prev-btn').disabled = viewOffset <= -30;
+  const ro = !isToday() || isViewingFriend();
+  document.getElementById('reset-btn').style.display = ro ? 'none' : 'block';
+  document.getElementById('readonly-hint').style.display = ro ? 'block' : 'none';
+  if(ro && isViewingFriend()) document.getElementById('readonly-hint').textContent = '— просмотр данных друга —';
+  else if(ro) document.getElementById('readonly-hint').textContent = '— прошлый день, только просмотр —';
+}
+
+function renderAll() {
+  if(isViewingFriend()) { renderAllFromDays(viewingFriend.days || {}); return; }
+  renderAllFromDays(localData);
+}
+
+function renderAllFromDays(days) {
+  const s = loadState(viewOffset, days);
+  const ro = !isToday() || isViewingFriend();
+
+  document.getElementById('water-bar').style.width = Math.min(100,Math.round(s.glasses/TOTAL_GLASSES*100))+'%';
+  document.getElementById('water-text').textContent = (s.glasses*GLASS_ML/1000).toFixed(2).replace(/\.?0+$/,'') + ' / 3 л';
+  const gWrap = document.getElementById('glasses');
+  gWrap.innerHTML = '';
+  gWrap.className = ro ? 'water-glasses readonly' : 'water-glasses';
+  for(let i=0;i<TOTAL_GLASSES;i++){
+    const g = document.createElement('div');
+    g.className = 'glass'+(i<s.glasses?' filled':'');
+    g.innerHTML = i<s.glasses?'&#128167;':'&#9675;';
+    if(!ro) g.onclick=()=>toggleGlass(i);
+    gWrap.appendChild(g);
+  }
+
+  const fd = s.meals.filter(Boolean).length;
+  document.getElementById('food-bar').style.width = Math.round(fd/3*100)+'%';
+  document.getElementById('food-text').textContent = fd+' / 3';
+  for(let i=0;i<3;i++){
+    document.getElementById('meal-'+i).classList.toggle('done',s.meals[i]);
+    document.getElementById('meal-'+i).disabled=ro;
+  }
+
+  ['warmup','cardio','strength'].forEach(t=>{
+    document.getElementById('st-'+t).classList.toggle('selected',s.sportType===t);
+    document.getElementById('st-'+t).disabled=ro;
+  });
+  for(let i=0;i<6;i++){
+    document.getElementById('w-'+i).classList.toggle('done',s.workouts.includes(i));
+    document.getElementById('w-'+i).disabled=ro;
+  }
+  const spDone=s.sportType!==''||s.workouts.length>0;
+  document.getElementById('sport-bar').style.width=spDone?'100%':'0%';
+  let sl=s.sportType?SPORT_NAMES[s.sportType]:'';
+  if(s.workouts.length>0) sl+=(sl?' + ':'')+s.workouts.length+' упр.';
+  document.getElementById('sport-text').textContent=sl||'Не отмечено';
+
+  document.getElementById('sum-water').textContent=(s.glasses*GLASS_ML/1000).toFixed(1)+'л';
+  document.getElementById('sum-food').textContent=fd+'/3';
+  document.getElementById('sum-sport').textContent=s.sportType?SPORT_NAMES[s.sportType]:(s.workouts.length>0?s.workouts.length+' упр.':'—');
+
+  renderHistory(days);
+}
+
+function renderHistory(days) {
+  const wrap = document.getElementById('history-week');
+  wrap.innerHTML='';
+  for(let i=-6;i<=0;i++){
+    const s=loadState(i,days);
+    const d=new Date();d.setDate(d.getDate()+i);
+    const sc=[s.glasses>=TOTAL_GLASSES,s.meals.every(Boolean),s.sportType!==''||s.workouts.length>0].filter(Boolean).length;
+    const dot=document.createElement('div');
+    dot.className='hist-day '+(sc===3?'complete':sc>0?'partial':'empty')+(i===viewOffset?' current':'');
+    dot.innerHTML='<div class="hist-day-label">'+SHORT_DAYS[d.getDay()]+'</div><div class="hist-day-dot">'+(sc===3?'&#10003;':sc>0?sc:'&#183;')+'</div>';
+    dot.onclick=()=>{viewOffset=i;renderDateNav();renderAll();};
+    wrap.appendChild(dot);
+  }
+}
+
+function toggleGlass(i){
+  if(!isToday()||isViewingFriend())return;
+  const s=loadState(0,localData);
+  if(i===s.glasses)s.glasses++;
+  else if(i===s.glasses-1)s.glasses--;
+  else if(i<s.glasses)s.glasses=i;
+  else s.glasses=i+1;
+  saveStateLocal(s,0);renderAll();
+  if(s.glasses>0)showToast('+250мл');
+  checkComplete();
+}
+function toggleMeal(i){
+  if(!isToday()||isViewingFriend())return;
+  const s=loadState(0,localData);
+  s.meals[i]=!s.meals[i];
+  saveStateLocal(s,0);renderAll();
+  if(s.meals[i])showToast(['Завтрак','Обед','Ужин'][i]+' ✓');
+  checkComplete();
+}
+function selectSportType(type){
+  if(!isToday()||isViewingFriend())return;
+  const s=loadState(0,localData);
+  s.sportType=s.sportType===type?'':type;
+  saveStateLocal(s,0);renderAll();
+  if(s.sportType)showToast(SPORT_NAMES[type]+' выбрана');
+  checkComplete();
+}
+function toggleWorkout(i){
+  if(!isToday()||isViewingFriend())return;
+  const s=loadState(0,localData);
+  const idx=s.workouts.indexOf(i);
+  if(idx>=0)s.workouts.splice(idx,1);
+  else{s.workouts.push(i);showToast(WORKOUT_LABELS[i]+' ✓');}
+  saveStateLocal(s,0);renderAll();checkComplete();
+}
+
+function checkComplete(){
+  if(completedToday||!isToday()||isViewingFriend())return;
+  const s=loadState(0,localData);
+  if(s.glasses>=TOTAL_GLASSES&&s.meals.every(Boolean)&&(s.sportType!==''||s.workouts.length>0)){
+    completedToday=true;
+    updateStreak();
+    setTimeout(()=>showWin(),600);
+  }
+}
+
+function updateStreak(){
+  let streak=parseInt(localStorage.getItem('trk_streak')||'0');
+  const last=localStorage.getItem('trk_last');
+  const today=new Date().toDateString();
+  if(last===today)return;
+  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+  streak=last===yesterday.toDateString()?streak+1:1;
+  localStorage.setItem('trk_streak',streak);
+  localStorage.setItem('trk_last',today);
+  document.getElementById('streak-num').textContent=streak;
+}
+
+function showWin(){
+  const streak=parseInt(localStorage.getItem('trk_streak')||'1');
+  const q=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  let title='День закрыт!';
+  if(streak>=30)title='Легенда. 30+ дней!';
+  else if(streak>=14)title='Две недели без остановки!';
+  else if(streak>=7)title='Неделя позади. Так держать!';
+  else if(streak>=3)title=streak+' дня подряд. Разгоняешься!';
+  document.getElementById('win-title').textContent=title;
+  document.getElementById('win-streak-num').textContent=streak;
+  document.getElementById('win-quote').textContent=q.text;
+  document.getElementById('win-quote-author').textContent=q.author;
+  document.getElementById('win-overlay').classList.add('show');
+  spawnConfetti();
+}
+function closeWin(){
+  document.getElementById('win-overlay').classList.remove('show');
+  document.getElementById('confetti-wrap').innerHTML='';
+}
+function spawnConfetti(){
+  const wrap=document.getElementById('confetti-wrap');wrap.innerHTML='';
+  const colors=['#7eb8d4','#64b4c8','#78a064','#b48c64','#dde1e7','#9bbfd4'];
+  for(let i=0;i<60;i++){
+    const c=document.createElement('div');c.className='conf';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.width=(6+Math.random()*8)+'px';c.style.height=(6+Math.random()*8)+'px';
+    c.style.animationDuration=(1.5+Math.random()*2)+'s';
+    c.style.animationDelay=Math.random()+'s';
+    wrap.appendChild(c);
+  }
+  setTimeout(()=>wrap.innerHTML='',4000);
+}
+
+function resetDay(){
+  if(!isToday()||isViewingFriend())return;
+  if(confirm('Сбросить данные за сегодня?')){
+    delete localData[dateKey(0)];
+    completedToday=false;
+    syncToServer();renderAll();
+  }
+}
+function changeDay(d){
+  viewOffset=Math.min(0,Math.max(-30,viewOffset+d));
+  renderDateNav();renderAll();
+}
+function showToast(msg){
+  const t=document.getElementById('toast');t.innerHTML=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+// Init
+const savedId=localStorage.getItem('trk_userId');
+const savedName=localStorage.getItem('trk_userName');
+if(savedId&&savedName){
+  userId=savedId;userName=savedName;startApp();
+}
+</script>
+</body>
+</html>
